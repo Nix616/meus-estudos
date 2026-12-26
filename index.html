@@ -646,7 +646,7 @@ const baixar=async()=>{const nome='backup-estudos-'+dia()+'.json',t=JSON.stringi
 let dg={};
 const linP=(x={})=>`<div class="lp"><label>Da página<input name="pa" type="number" min="1" inputmode="numeric" value="${x.a||''}"></label><label>Até a página<input name="pb" type="number" min="1" inputmode="numeric" value="${x.b||''}"></label></div>`;
 const linV=(x={})=>`<div class="lp v"><label>Videoaula<input name="vn" maxlength="120" value="${E(x.n)}"></label><label>Do minuto<input name="va" type="number" min="0" inputmode="numeric" value="${x.a??''}"></label><label>Até o minuto<input name="vb" type="number" min="0" inputmode="numeric" value="${x.b||''}"></label></div>`;
-const ajusta=()=>{const f=$('#dg form');if(!f||dg.id)return;const p=f.top.value&&P('t',f.top.value),r=f.cat.value==='revisao'&&p;$('#bn').hidden=!r;$('#bt').hidden=!!r||!f.top.value};
+const ajusta=()=>{const f=$('#dg form[data-f=reg]');if(!f||dg.id)return;const p=f.top.value&&P('t',f.top.value),r=f.cat.value==='revisao'&&p;$('#bn').hidden=!r;$('#bt').hidden=!!r||!f.top.value};
 const abreReg=(r={},x={},jah)=>{if(!ready&&!jah)return toast('Ainda carregando o seu progresso. Espere um instante.');
   const mt=x.mid&&S.materiais[x.mid],m=matDe(r.mat)||ativas()[0]||matDe('av');dg=x;if(mt&&r.material==null)r={...r,material:mt.nome};const mais=r.material||r.com||pags(r)||(r.vid||[]).length;
   $('#dg').innerHTML=`<form data-f="reg"><h2>${x.id?'Editar registro':'Registrar estudo'}</h2>
@@ -664,6 +664,26 @@ const abreReg=(r={},x={},jah)=>{if(!ready&&!jah)return toast('Ainda carregando o
   <p class="warn" id="rx" role="alert" hidden></p>
   <p class="mut">As questões respondidas aqui no sistema já entram sozinhas. Registre só as que fez fora.</p><div class="row"><button class="p">Salvar estudo</button>${bt('fechad','Cancelar')}</div></form>`;
   ajusta();const d=$('#dg');if(!d.open)d.showModal()};
+/* editar uma revisão: o material e a data */
+let er=null;
+const abreRv=(k,id)=>{if(!ready)return toast('Ainda carregando o seu progresso. Espere um instante.');const i=acha(k,id);if(!i)return;const p=P(k,id),d=$('#dg'),m=k==='t'?i.mat:matDe(i.mat),meu=k==='t'&&chaveRv(i)!==id&&S.textos[chaveRv(i)];
+  er={k,id,d:p?p.prox||'':'',x:k==='t'?textoRv(i):''};
+  d.innerHTML=`<form data-f="rv"><h2>Editar revisão</h2><p><b>${E(k==='t'?i.nome:k==='c'?i.p:i.s)}</b></p><p class="mut">${E(m.nome)}</p>
+  ${k==='t'?`<label>Material de revisão<textarea id="vx" name="x" style="min-height:240px" placeholder="**Oxítona:** a sílaba forte é a **última**">${E(er.x)}</textarea></label><div class="row">${bt('esconde','Esconder a palavra selecionada')}</div><p class="mut">Escreva uma ideia por linha. As palavras entre **dois asteriscos** ficam escondidas na revisão, menos as que terminam em dois-pontos. Comece a linha com # para fazer um título.</p>`
+  :k==='c'&&!i.pronto?`<label>Pergunta<textarea name="p" required>${E(i.p)}</textarea></label><label>Resposta<textarea name="r" required>${E(i.r)}</textarea></label>`:`<p class="mut">${i.pronto?'Este item é do material pronto. Aqui você muda só a data.':'Aqui você muda só a data.'}</p>`}
+  <label style="max-width:260px">Próxima revisão<input id="vd" name="d" type="date" value="${E(er.d||(p?'':dia(1)))}"></label>
+  <p class="warn" id="rx" role="alert" hidden></p><div class="row"><button class="p">Salvar</button>${bt('fechad','Cancelar')}${meu?bt('rvorig','Voltar ao material pronto','','lk'):''}</div></form>`;
+  if(!d.open)d.showModal();d.scrollTop=0};
+const escolheRv=()=>{if(!ready)return toast('Ainda carregando o seu progresso. Espere um instante.');const d=$('#dg'),m=ativas()[0]||matDe('av');er=null;
+  d.innerHTML=`<form data-f="rve"><h2>Criar material de revisão</h2><label>Disciplina<select id="rm" name="mat">${opMat(m.id)}</select></label><label>Tópico<select id="rt" name="top">${opTop(m)}</select></label><p class="mut">Se o assunto não estiver na lista, cadastre antes em Disciplinas.</p><p class="warn" id="rx" role="alert" hidden></p><div class="row"><button class="p">Continuar</button>${bt('fechad','Cancelar')}</div></form>`;if(!d.open)d.showModal();d.scrollTop=0};
+const erroDg=t=>{const o=$('#rx');o.textContent=t;o.hidden=false;o.scrollIntoView({block:'nearest'})};
+const salvaRv=v=>{const{k,id}=er,i=acha(k,id),p=P(k,id),q=v.d||'';if(!i)return $('#dg').close();
+  if(q!==er.d&&q<dia())return erroDg(q?'Escolha hoje ou um dia depois.':'Escolha a data da próxima revisão.');
+  if(k==='t'){const x=v.x.trim(),c=chaveRv(i);if(!x&&c===id&&!p)return erroDg('Escreva o material de revisão.');if(x&&c!==id&&!lerFicha(x).length)return erroDg('Escreva pelo menos uma linha além do título.');
+    if(x!==er.x.trim()){if(x){if(!put('textos',c,{texto:x}))return}else if(S.textos[c])del('textos',c)}}
+  if(k==='c'&&!i.pronto){if(!v.p.trim()||!v.r.trim())return erroDg('Preencha a pergunta e a resposta.');if(!put('itens',id,{...S.itens[id],p:v.p.trim(),r:v.r.trim()}))return}
+  if(q!==er.d&&!put('prog',k+'-'+id,p?{...p,prox:q,ig:false,au:false}:{n:0,ok:0,er:0,prox:q,ult:'',ig:false,ab:true}))return;
+  $('#dg').close();toast('Revisão salva.');ver()};
 const leReg=f=>{const F=new FormData(f),v=Object.fromEntries(F),g=k=>F.getAll(k),n=x=>Math.max(0,Math.min(9999,Math.round(+x||0)));
   return{d:v.d&&v.d<=dia()?v.d:dia(),cat:v.cat,mat:v.mat,top:v.top||'',min:n(v.h)*60+n(v.min),ok:n(v.ok),er:n(v.er),material:(v.material||'').trim(),com:(v.com||'').trim(),
     pag:g('pa').map((a,i)=>({a:n(a),b:n(g('pb')[i])})).filter(x=>x.a||x.b),vid:g('vn').map((s,i)=>({n:s.trim(),a:n(g('va')[i]),b:n(g('vb')[i])})).filter(x=>x.n||x.b)}};
@@ -717,9 +737,15 @@ const textoHTML=(t,m)=>{const bl=blocos(t),tem=bl.some(b=>b[2].includes('**'));l
       return s.split(/(\s+)/).map(w=>{const g=/^([^\p{L}\d]*)([\p{L}\d-]{5,})([^\p{L}\d]*)$/u.exec(w);return g&&++c%(m==='mais'?3:5)===0?E(g[1])+lac(g[2])+E(g[3]):E(w)}).join('')}).join('');
     return`<p class="${tp}">${L}${corpo}</p>`}).join('')};
 /* ficha para gravar: poucas linhas por parte da lei, com palavras-chave. Rótulo terminado em dois-pontos fica visível como pista */
-const fichas=t=>{if(t.ks)return t.ks;const l=t.k?[t]:(t.kde||(Array.isArray(t.lei)?t.lei:t.liga&&t.partes)||[]).map(topico).filter(x=>x&&x.k),n=l.length<4?99:l.length<6?3:2;return l.map(x=>({nome:x.nome,k:x.k.slice(0,n)}))};
+const prontas=t=>{if(t.ks)return t.ks;const l=t.k?[t]:(t.kde||(Array.isArray(t.lei)?t.lei:t.liga&&t.partes)||[]).map(topico).filter(x=>x&&x.k),n=l.length<4?99:l.length<6?3:2;return l.map(x=>({nome:x.nome,k:x.k.slice(0,n)}))};
+/* material de revisão da própria pessoa. Onde já existe ficha pronta, a versão dela fica em textos['rv-'+tópico] e vale no lugar da pronta; onde não existe, é o próprio texto do tópico */
+const lerFicha=x=>{const l=[];String(x||'').split('\n').map(y=>y.trim()).filter(Boolean).forEach(y=>{if(/^#\s/.test(y))return l.push({nome:y.slice(2).trim(),k:[],meu:true});if(!l.length)l.push({nome:'',k:[],meu:true});l[l.length-1].k.push(y.replace(/^[-•]\s+/,''))});return l.filter(y=>y.k.length)};
+const minha=t=>lerFicha((S.textos['rv-'+t.id]||{}).texto);
+const fichas=t=>{const m=minha(t);return m.length?m:prontas(t)};
+const chaveRv=t=>t.b||prontas(t).length?'rv-'+t.id:t.id;
+const textoRv=t=>{const k=chaveRv(t),x=(S.textos[k]||{}).texto;if(x||k===t.id)return x||'';const l=prontas(t);return l.map(f=>(l.length>1?'# '+f.nome+'\n':'')+f.k.join('\n')).join('\n\n')};
 const chaves=(s,esc)=>s.split('**').map((x,i)=>!(i%2)?E(x):esc&&!x.endsWith(':')?lac(x):`<b>${E(x)}</b>`).join('');
-const fichaHTML=(t,esc)=>{const l=fichas(t);return l.map(x=>`${l.length>1?`<h3>${E(x.nome)}</h3>`:''}<ul class="fi">${x.k.map(s=>`<li>${chaves(s,esc)}</li>`).join('')}</ul>`).join('')};
+const fichaHTML=(t,esc)=>{const l=fichas(t);return l.map(x=>`${x.nome&&(l.length>1||x.meu)?`<h3>${E(x.nome)}</h3>`:''}<ul class="fi">${x.k.map(s=>`<li>${chaves(s,esc)}</li>`).join('')}</ul>`).join('')};
 const respC=it=>it.s?`<div>${chaves(it.s)}</div><details><summary>Texto da lei</summary><p>${E(it.r)}</p></details>`:`<b>${E(it.r)}</b>`;
 const MOD=[['ler','Ler'],['chave','Esconder palavras-chave'],['mais','Esconder mais'],['ini','Só as iniciais']];
 
@@ -908,9 +934,9 @@ revisoes(){if(!ready)return`<h1>Revisões</h1>${aviso()||'<p>Carregando o seu pr
   const con=logs().reverse().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).filter(r=>{const i=acha(r.k,r.id);return i&&at.some(m=>cobre(m,r.k==='t'?i.mat.id:i.mat))});
   const ab={prog:['Programadas',ag.filter(x=>x.prox>=h)],atr:['Atrasadas',ag.filter(x=>x.prox<h)],ign:['Ignoradas',ig],con:['Concluídas',con]},l=ab[abaR][1],vazio={prog:'Nenhuma revisão programada. Os tópicos que você estuda aparecem aqui.',atr:'Nenhuma revisão atrasada.',ign:'Nenhuma revisão ignorada.',con:'As revisões que você fizer aparecem aqui.'};
   let ult='';const linha=x=>{const da=abaR==='con'?x.d:x.prox,cb=abaR!=='ign'&&da!==ult?`<li class="dh">${da===h?'Hoje':da===dia(1)?'Amanhã':br(da)}</li>`:'';ult=da;const i=acha(x.k,x.id),m=x.k==='t'?i.mat:matDe(i.mat),k=`data-k="${x.k}" data-id="${E(x.id)}"`;
-    return cb+`<li class="rv"><p><span class="dt" style="${cv(cor(m))}"></span>${E(nome(x).slice(0,150))}<br><span>${tipo[x.k]}, ${E(m.nome)}${abaR==='con'?'. '+nt(x):''}</span></p>${abaR==='con'?'':`<div class="row">${abaR==='ign'?bt('resta','Restaurar',k):(da<=h?bt('revum','Revisar',k)+(x.k==='t'?bt('play','Cronômetro',`data-mat="${E(m.id)}" data-top="${E(x.id)}" data-cat="revisao"`):''):bt('revum','Revisar agora',k))+bt('ignora','Ignorar',k,'lk')}</div>`}</li>`};
+    return cb+`<li class="rv"><p><span class="dt" style="${cv(cor(m))}"></span>${E(nome(x).slice(0,150))}<br><span>${tipo[x.k]}, ${E(m.nome)}${abaR==='con'?'. '+nt(x):''}</span></p>${abaR==='con'?'':`<div class="row">${abaR==='ign'?bt('resta','Restaurar',k):(da<=h?bt('revum','Revisar',k)+(x.k==='t'?bt('play','Cronômetro',`data-mat="${E(m.id)}" data-top="${E(x.id)}" data-cat="revisao"`):''):bt('revum','Revisar agora',k))+bt('edrev','Editar',k,'lk')+bt('ignora','Ignorar',k,'lk')}</div>`}</li>`};
   const fo=[...new Set([...at.flatMap(ligas),...at.map(m=>m.id)])].map(matDe).map(m=>({m,n:itens('c',m.id).length})).filter(x=>x.n);
-  return`<h1>Revisões</h1>${aviso()}${T.pls()}<div class="cd"><div class="sp"><h2>${d.length?pl(d.length,'revisão para hoje','revisões para hoje'):'Nenhuma revisão para hoje'}</h2>${d.length?bt('revisar','Começar revisão','','p'):''}</div><p class="mut">Cada item volta em ${prefs().rev.join(', ')} dias, conforme você lembra dele. Você muda esses intervalos em <a href="#preferencias" class="tx">Preferências</a>.</p></div>
+  return`<h1>Revisões</h1>${aviso()}${T.pls()}<div class="cd"><div class="sp"><h2>${d.length?pl(d.length,'revisão para hoje','revisões para hoje'):'Nenhuma revisão para hoje'}</h2><div class="row" style="margin:0">${bt('novorv','Criar material de revisão')}${d.length?bt('revisar','Começar revisão','','p'):''}</div></div><p class="mut">Cada item volta em ${prefs().rev.join(', ')} dias, conforme você lembra dele. Você muda esses intervalos em <a href="#preferencias" class="tx">Preferências</a>.</p></div>
   <div class="cd"><div class="seg" role="group" aria-label="Situação das revisões">${Object.entries(ab).map(([k,[n,v]])=>bt('abar',`${n} (${v.length})`,`data-v="${k}" aria-pressed="${k===abaR}"`)).join('')}</div>${l.length?`<ul class="li">${l.slice(0,lim).map(linha).join('')}</ul>${l.length>lim?`<div class="row">${bt('mais',`Mostrar mais (${l.length-lim})`)}</div>`:''}`:`<p class="mut">${vazio[abaR]}</p>`}</div>
   <div class="cd"><h2>Treinar cartões</h2>${fo.map(({m,n})=>`<div class="row"><span style="flex:1"><span class="dt" style="${cv(cor(m))}"></span>${E(m.nome)}</span>${bt('cartoes',pl(n,'cartão','cartões'),`data-id="${E(m.id)}"`)}</div>`).join('')||'<p class="mut">Este plano ainda não tem cartões. Crie os seus na página de cada disciplina.</p>'}</div>`},
 historico(){if(!ready)return`<h1>Histórico</h1>${aviso()||'<p>Carregando o seu progresso…</p>'}`;
@@ -979,7 +1005,7 @@ materia(id){if(id==='av')return T.materiais();const m=matDe(id);if(!m)return T.p
 topico(id){const t=topico(id);if(!t)return T.planos();const L=ligaDe(t),nc=L?cartDe(t).length:0;
   const p=P('t',id),c=itens('c').filter(x=>x.top===id),q=itens('q').filter(x=>x.top===id),tx=(S.textos[id]||{}).texto||'',bl=blocos(t),li=t.secao?resDe(t.mat.id):t.mat.topicos,i=li.findIndex(x=>x.id===id),nx=li[i+1],rs=L?secoesDe(t).map(topico):[],mm=meusMt().filter(x=>x.top===id),hj=!!p&&!p.ig&&p.prox<=dia(),fi=fichaHTML(t,hj);
   return`<p class="volta">${t.mat.modulo?`<a href="#${t.secao?'r':'m'}-${E(t.mat.id)}">${E(t.mat.nome)}${t.secao?': resumo':''}</a>`:bt('mat',E(t.mat.nome),`data-id="${E(t.mat.id)}"`,'lk')}</p><h1 class="${t.nome.length>70?'g':''}">${E(t.nome)}</h1>${aviso()}<div class="cd co" style="${cv(cor(t.mat))}">${t.ref?`<p class="mut">${E(t.ref)}</p>`:''}
-  ${fi?`<div id="ficha"><h2>Para gravar</h2>${hj?`<p class="mut">Revisão de hoje: tente lembrar e toque nas palavras para conferir. ${bt('tudo','Mostrar tudo','','lk')}</p>`:''}${fi}${hj?notas(`data-t="${E(id)}"`):''}</div>`:''}
+  ${fi?`<div id="ficha"><div class="sp"><h2>Para gravar</h2>${bt('edrev','Editar',`data-k="t" data-id="${E(id)}"`,'lk')}</div>${hj?`<p class="mut">Revisão de hoje: tente lembrar e toque nas palavras para conferir. ${bt('tudo','Mostrar tudo','','lk')}</p>`:''}${fi}${hj?notas(`data-t="${E(id)}"`):''}</div>`:''}
   ${L?`<h2>Material pronto: ${E(L.nome)}</h2><p>${E(L.desc)}, com ${pl(L.topicos.length,'parte','partes')}${t.partes?' para este tópico':''} e ${pl(nc,'cartão','cartões')}. ${andam(t)}. <a class="tx" href="#r-${E(L.id)}">Ler o resumo</a></p><p class="mut">${t.falta?`O edital também pede: ${E(t.falta)}. Ainda não há material pronto para essa parte, então marque o tópico quando terminar tudo.`:rs.length?'O tópico conclui sozinho quando você estudar todas as seções do resumo ou todas as partes da lei.':'O tópico conclui sozinho quando você estudar todas as partes.'}</p>${rs.length&&t.partes?`<h3>Pelo resumo</h3><ul class="li">${rs.map(x=>`<li><a href="#t-${E(x.id)}"><b>${E(x.nome)}</b>${estado(x.id)}</a></li>`).join('')}</ul><h3>Pela lei completa</h3>`:''}${t.partes?`<ul class="li">${L.topicos.map(x=>`<li><a href="#t-${E(x.id)}"><b>${E(x.nome)}</b>${estado(x.id)}<span>${E(x.ref)}</span></a></li>`).join('')}</ul>`:''}<div class="row">${t.partes?(nc?bt('cartoes',`Treinar estes cartões (${nc})`,`data-de="${E(id)}"`,'p'):'')+`<a class="bt" href="#m-${E(L.id)}">Ver o material inteiro</a>`:`<a class="bt p" href="#m-${E(L.id)}">Abrir o material</a>`}</div>`:''}
   ${fi&&t.b?'<h2>Texto completo</h2>':''}${bl.length?`<div class="seg" role="group" aria-label="Modo de leitura">${MOD.map(([k,n])=>bt('modo',n,`data-v="${k}" aria-pressed="${modoTxt===k}"`)).join('')}</div>${modoTxt!=='ler'?`<p class="mut">Tente lembrar e toque ${modoTxt==='ini'?'no trecho':'na palavra'} para conferir. ${bt('tudo','Mostrar tudo','','lk')}</p>`:''}<div class="txt" id="txt">${textoHTML(t,modoTxt)}</div>`:L||t.lei||fi?'':'<p>Este tópico ainda não tem texto. Escreva ou cole o seu resumo abaixo.</p>'}
   ${t.lei&&leiDe(t).length?`<div id="lei"><h2>O que diz a lei</h2><p class="mut">Toque em uma parte para abrir.</p>${T.partes(leiDe(t),(abreP||{}).pt)}</div>`:''}
@@ -1011,7 +1037,7 @@ tema(x,it){const t=x.k==='t'?it:it.top&&topico(it.top),p=P(x.k,x.id),bl=t?blocos
   <div class="row">${bt('prox',ses.i+1<ses.f.length?'Continuar revisão':'Terminar revisão','','p')}${m?bt('novoreg','Registrar estudo',`data-mat="${E(m.id)}" data-top="${E(t?t.id:'')}" data-cat="${m.modulo?'lei':'teoria'}"`):''}</div>`},
 passo(){const x=ses.f[ses.i];
   if(!x)return`<h1>${ses.ok} de ${pl(ses.f.length,'certo','certos')}</h1><p>${ses.f.length-ses.ok?`${pl(ses.f.length-ses.ok,'item volta','itens voltam')} antes, porque você errou ou esqueceu.`:'Você lembrou de tudo. Os itens voltam nas datas marcadas.'}</p><div class="row">${bt('fim','Concluir','','p')}</div>`;
-  const it=acha(x.k,x.id),cab=`<div class="row"><b>${ses.i+1} de ${ses.f.length}</b>${bt('fim','Encerrar','','lk')}</div>`;
+  const it=acha(x.k,x.id),cab=`<div class="row"><b>${ses.i+1} de ${ses.f.length}</b>${it&&(x.k==='t'||x.k==='c'&&!it.pronto)?bt('edrev','Editar',`data-k="${x.k}" data-id="${E(x.id)}"`,'lk'):''}${bt('fim','Encerrar','','lk')}</div>`;
   if(!it)return cab+`<p>Este item foi excluído.</p>${bt('prox','Próximo')}`;
   if(ses.est)return cab+T.tema(x,it);
   if(x.k==='t')return cab+`<h1>${E(it.nome)}</h1><p>${E(it.mat.nome)}${it.ref?', '+E(it.ref):''}.${blocos(it).length||fichas(it).length?` Tente lembrar e toque nas palavras para conferir. ${bt('tudo','Mostrar tudo','','lk')}`:''}</p>${fichaHTML(it,true)}<div class="txt" id="txt">${fichas(it).length?(it.b?'':textoHTML(it,'chave')):textoHTML(it,'chave')||'<p>Diga em voz alta o que lembra deste tópico e depois marque como foi. Se esqueceu, toque em “Esqueci” e o tema abre para você estudar.</p>'}</div>${notas()}`;
@@ -1145,6 +1171,11 @@ const A={
   sem:d=>{semN=Math.min(0,semN+ +d.v);ver()},diap:d=>{diaP=Math.min(0,diaP+ +d.v);ver()},gsem:d=>{gS=d.v;ver()},
   abar:d=>{abaR=d.v;lim=30;ver()},mais:()=>{lim+=60;ver()},
   revum:d=>ini([{k:d.k,id:d.id}]),
+  edrev:d=>abreRv(d.k,d.id),novorv:()=>escolheRv(),
+  rvorig:()=>{const k='rv-'+er.id,x=S.textos[k];$('#dg').close();if(x){del('textos',k);toast('Voltou ao material pronto.',()=>{put('textos',k,x);ver()});ver()}},
+  esconde:()=>{const o=$('#vx');let a=o.selectionStart,b=o.selectionEnd;const v=o.value;if(a===b){while(a>0&&/[^\s*]/.test(v[a-1]))a--;while(b<v.length&&/[^\s*]/.test(v[b]))b++}while(a<b&&/\s/.test(v[a]))a++;while(b>a&&/\s/.test(v[b-1]))b--;
+    if(a===b||v.slice(a,b).includes('\n'))return erroDg('Selecione uma palavra ou um trecho da mesma linha.');$('#rx').hidden=true;const tira=v.slice(a-2,a)==='**'&&v.slice(b,b+2)==='**',m=v.slice(a,b).replace(/\*\*/g,'');
+    o.value=tira?v.slice(0,a-2)+m+v.slice(b+2):v.slice(0,a)+'**'+m+'**'+v.slice(b);o.focus();const i=tira?a-2:a+2;o.setSelectionRange(i,i+m.length)},
   ignora:d=>{const k=d.k+'-'+d.id,p=S.prog[k];if(put('prog',k,{...p,ig:true})){toast('Revisão ignorada.',()=>put('prog',k,p));ver()}},
   resta:d=>{const k=d.k+'-'+d.id,p=S.prog[k];if(put('prog',k,{...p,ig:false,au:false,prox:p.prox>dia()?p.prox:dia(1)})){toast('Revisão programada de novo.');ver()}},
   lemb:d=>{const l=S.config.lembretes.l;put('config','lembretes',{l:l.map(x=>x.id===d.id?{...x,ok:!x.ok}:x)});ver()},
@@ -1194,10 +1225,10 @@ const A={
   xreg:d=>{const r=S.reg[d.id],g=r&&lixar('Estudo',nomeReg(r),[['reg',d.id]]);confirma='';if(g)toast('Estudo excluído. Ele fica na lixeira por 30 dias.',()=>volta_(g));ver()},
   voltaed:()=>{prev=null;topo()},
   xitem:d=>{const x=S.itens[d.id],g=x&&lixar(x.tipo==='c'?'Cartão':'Questão',x.p||x.s,[['itens',d.id],['prog','c-'+d.id],['prog','q-'+d.id]]);confirma='';if(g)toast('Item excluído. Ele fica na lixeira por 30 dias.',()=>volta_(g));ver()},
-  xtop:d=>{const t=topico(d.id);if(!t||!ready)return;const m=S.materias[t.mat.id],i=m.topicos.findIndex(x=>x.id===d.id),g=lixar('Tópico',t.nome,[['textos',d.id],['prog','t-'+d.id]],{top:{mat:t.mat.id,t:m.topicos[i],i}});
+  xtop:d=>{const t=topico(d.id);if(!t||!ready)return;const m=S.materias[t.mat.id],i=m.topicos.findIndex(x=>x.id===d.id),g=lixar('Tópico',t.nome,[['textos',d.id],['textos','rv-'+d.id],['prog','t-'+d.id]],{top:{mat:t.mat.id,t:m.topicos[i],i}});
     put('materias',t.mat.id,{...S.materias[t.mat.id],topicos:m.topicos.filter(x=>x.id!==d.id)});confirma='';toast('Tópico excluído. Ele fica na lixeira por 30 dias.',()=>volta_(g));location.hash='m-'+t.mat.id},
   xmat:d=>{const m=S.materias[d.id];if(!m||!ready)return;const it=Object.entries(S.itens).filter(([,x])=>x.mat===d.id).map(([i])=>i),eds=Object.keys(S.editais).filter(i=>(S.editais[i].materias||[]).includes(d.id)),exs=Object.keys(S.config).filter(i=>(S.config[i].extras||[]).includes(d.id));
-    const g=lixar('Disciplina',m.nome,[['materias',d.id],...(m.topicos||[]).flatMap(t=>[['textos',t.id],['prog','t-'+t.id]]),...it.flatMap(i=>[['itens',i],['prog','c-'+i],['prog','q-'+i]]),...Object.keys(S.reg).filter(i=>S.reg[i].mat===d.id).map(i=>['reg',i])],{eds,exs});
+    const g=lixar('Disciplina',m.nome,[['materias',d.id],...(m.topicos||[]).flatMap(t=>[['textos',t.id],['textos','rv-'+t.id],['prog','t-'+t.id]]),...it.flatMap(i=>[['itens',i],['prog','c-'+i],['prog','q-'+i]]),...Object.keys(S.reg).filter(i=>S.reg[i].mat===d.id).map(i=>['reg',i])],{eds,exs});
     eds.forEach(i=>put('editais',i,{...S.editais[i],materias:S.editais[i].materias.filter(x=>x!==d.id)}));exs.forEach(i=>put('config',i,{...S.config[i],extras:S.config[i].extras.filter(x=>x!==d.id)}));
     confirma='';di=null;toast('Disciplina excluída. Ela fica na lixeira por 30 dias.',()=>volta_(g));rota()==='disciplinas'?ver():location.hash='disciplinas'},
   xed:d=>{const e=S.editais[d.id],g=e&&lixar('Plano',e.nome,[['editais',d.id],['config','ciclo-'+d.id],['config','jornada-'+d.id]]);confirma='';if(!g)return;escolha=null;if((S.config.geral||{}).edital===d.id)put('config','geral',{...S.config.geral,edital:''});toast('Plano excluído. Ele fica na lixeira por 30 dias.',()=>volta_(g));ver()}
@@ -1237,6 +1268,8 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=Obj
   if(!ready)return toast('Ainda carregando o seu progresso. Espere um instante.');
   const tops=t=>linhas(t||'').map(n=>({id:nid(),nome:n.slice(0,300)}));
   if(k==='reg')return salvaReg(f,v);
+  if(k==='rv')return salvaRv(v);
+  if(k==='rve')return v.top?abreRv('t',v.top):erroDg('Escolha um tópico.');
   if(k==='di'){const x=leDi(),i=x.id||nid(),b=x.volta,n=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();if(!x.nome)return toast('Escreva o nome da disciplina.');
     if(mats().some(m=>!m.pronta&&m.id!==i&&n(m.nome)===n(x.nome)))return toast('Você já tem uma disciplina com esse nome.');
     if(!put('materias',i,{...S.materias[i],cor:(S.materias[i]||{}).cor||(matDe(i)||{}).cor||KS[(Object.keys(S.materias).length*4+1)%KS.length],nome:x.nome,topicos:[...x.topicos,...tops(x.novos)]}))return;
@@ -1326,7 +1359,7 @@ const conecta=async()=>{
 (async()=>{
   try{const ix=await(await fetch('conteudo/indice.json',{cache:'no-cache'})).json();for(const a of ix.arquivos){const b=await(await fetch('conteudo/'+a,{cache:'no-cache'})).json();base[b.id]=b}PR=(await(await fetch('conteudo/planos.json',{cache:'no-cache'})).json()).planos}catch(e){toast('O conteúdo pronto não carregou. Recarregue a página.')}
   const H=window.claude&&window.claude.hot,volta0=d=>{if(d&&d.h===rota()&&(d.form||d.prev)){form=d.form==='cman'?null:d.form;pv=d.pv||null;mt=d.mt||null;di=d.di||null;prev=d.prev;aberto=d.aberto||''}ver();if(d&&d.v)for(const[i,x]of d.v){const f=document.getElementById(i);if(f&&M.contains(f)&&'value'in f)f.value=x}if(d&&d.rg)abreReg(d.rg.r,d.rg.x,true);conecta()};
-  if(H&&H.snapshot)H.snapshot(()=>({pv:form==='pv'?lePv():null,mt:form==='mt'?leMt():null,di:form==='di'?leDi():null,rg:$('#dg').open&&$('#dg form')?{r:{...leReg($('#dg form')),pt:($('#rp')||{}).value},x:dg}:null,h:rota(),form,prev,aberto,v:[...M.querySelectorAll('input[id],textarea[id],select[id]')].map(f=>[f.id,f.value])}));
+  if(H&&H.snapshot)H.snapshot(()=>({pv:form==='pv'?lePv():null,mt:form==='mt'?leMt():null,di:form==='di'?leDi():null,rg:$('#dg').open&&$('#dg form[data-f=reg]')?{r:{...leReg($('#dg form')),pt:($('#rp')||{}).value},x:dg}:null,h:rota(),form,prev,aberto,v:[...M.querySelectorAll('input[id],textarea[id],select[id]')].map(f=>[f.id,f.value])}));
   H&&H.ready?H.ready(volta0):volta0(H&&H.data);
 })();
 }
