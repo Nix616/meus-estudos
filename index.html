@@ -1171,6 +1171,7 @@ const A={
   aprova:()=>{const k='jornada-'+atual().id,j=S.config[k]||{};if(put('config',k,{...j,apr:j.apr?'':dia()})){toast(j.apr?'Aprovação desmarcada.':'Parabéns pela aprovação!',()=>put('config',k,j));jE=null;ver()}},
   anima:()=>{anima=!anima;ls('est-anima',anima);ver()},
   sinc:()=>sincroniza(true),
+  instala:async()=>{const e=instP;if(!e)return;instP=null;try{e.prompt();await e.userChoice}catch(x){}ver()},
   nventra:async(d,b)=>{const m=t=>{const o=$('#nvm');if(o)o.textContent=t},e=$('#nve').value.trim(),s=$('#nvp').value;if(!e||!s)return m('Preencha o e-mail e a senha.');b.disabled=true;m('');try{await nvConta(!!d.n,e,s)}catch(x){b.disabled=false;return m(nvMsg(x.c)||x.nv||'Não foi possível entrar agora.')}form=null;nvE='';ver();sincroniza(true)},
   nvsenha:async()=>{const e=$('#nve').value.trim(),o=$('#nvm');if(!e)return o.textContent='Escreva o seu e-mail e toque de novo.';try{await nvPost(`${nvU().a}/v1/accounts:sendOobCode?key=${NV.chave}`,{requestType:'PASSWORD_RESET',email:e});toast('Enviamos um e-mail para trocar a senha.')}catch(x){o.textContent=nvMsg(x.c)||x.nv}},
   nvsai:()=>{nvc=null;clearTimeout(nvW);try{localStorage.removeItem('est-nuvem');localStorage.removeItem('est-base')}catch(e){}toast('Você saiu. O progresso continua neste aparelho.');ver()},
@@ -1270,6 +1271,10 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=Obj
 window.appVoltar=()=>{const d=$('#dg');if(d.open){d.close();return true}if(cheio){cheio=false;pinta();return true}if(ses){ses=null;topo();return true}if(form||prev){prev=null;A.fecha();return true}return false};
 /* sincronização dos aplicativos (celular e computador) por uma conta gratuita do Firebase. No sistema online ela não é usada.
    Compara três versões: a deste aparelho, a da nuvem e a da última sincronização. Assim dá para saber o que é novo e o que foi excluído. */
+/* instalação como programa no computador; no celular existe o aplicativo Android */
+let instP=null;
+addEventListener('beforeinstallprompt',e=>{if(/Android/i.test(navigator.userAgent))return;e.preventDefault();instP=e;if(ready&&!$('#dg').open)chega()});
+addEventListener('appinstalled',()=>{instP=null;if(ready)chega();toast('Programa instalado. Abra pelo ícone Estudos, no menu Iniciar.')});
 let NV={},nvc=ls('est-nuvem')||null,nvR=null,nvT=0,nvE='',nvW=null;
 const nvU=()=>({a:NV.auth||'https://identitytoolkit.googleapis.com',t:NV.token||'https://securetoken.googleapis.com',f:(NV.fs||'https://firestore.googleapis.com')+'/v1/projects/'+NV.projeto+'/databases/(default)/documents'});
 const nvErro=(m,c)=>Object.assign(new Error(m),{nv:m,c});
@@ -1293,7 +1298,7 @@ const nvRoda=async()=>{const h={authorization:'Bearer '+await nvTok()};
     if(ls('est-base',{u:nvc.uid,d:x})===null)try{localStorage.removeItem('est-base')}catch(e){}
     nvc.ult=Date.now();ls('est-nuvem',{uid:nvc.uid,email:nvc.email,rt:nvc.rt,ult:nvc.ult});return n}
   throw nvErro('Outro aparelho está sincronizando. Tente de novo.','corrida')};
-const nvFaixa=()=>`<div class="warn sy"><span id="nvs">${nvTexto()}</span>${nvc?bt('sinc',nvR?'Sincronizando…':'Sincronizar',`id="nvb" ${nvR?'disabled':''}`,'p'):bt('vai','Ligar a sincronização','data-h="preferencias" data-f="nuv"','p')}</div>`;
+const nvFaixa=()=>`<div class="warn sy"><span id="nvs" style="flex:1 1 160px">${nvTexto()}</span>${nvc?bt('sinc',nvR?'Sincronizando…':'Sincronizar',`id="nvb" ${nvR?'disabled':''}`,'p'):bt('vai','Ligar a sincronização','data-h="preferencias" data-f="nuv"','p')}${instP?bt('instala','Instalar programa'):''}</div>`;
 const nvTexto=()=>{if(!nvc)return nvE?E(nvE):'Progresso salvo só neste aparelho.';if(nvE)return E(nvE);if(!nvc.ult)return'Ainda não sincronizado.';const d=new Date(nvc.ult),q=ymd(d);return`Sincronizado ${q===dia()?'hoje':'em '+br(q)}, às ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}.`};
 const nvPinta=()=>{const t=$('#nvs'),b=$('#nvb');if(t)t.innerHTML=nvTexto();if(b){b.disabled=!!nvR;b.textContent=nvR?'Sincronizando…':'Sincronizar'}};
 const sincroniza=manual=>{if(!NV.projeto||!nvc||!ready)return Promise.resolve();if(nvR)return nvR;clearTimeout(nvW);
