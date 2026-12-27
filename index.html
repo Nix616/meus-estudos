@@ -156,7 +156,7 @@ summary{cursor:pointer;font-weight:600;padding:11px 0}
 .lpv{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:0 12px;align-items:end}.lpv label{margin:8px 0}
 .bl+h2,.cd+h2{margin-top:24px}.tn{margin:6px 0}.mm{overflow-wrap:anywhere}.mm .bar span::first-letter{text-transform:uppercase}.mm .bar span{display:block}.sr summary small span{display:inline}
 .pvd{display:flex;flex-wrap:wrap;gap:6px 34px;margin:6px 0}.pvd span:not([class]){display:block;color:var(--grey);font-size:.85rem}.pvd b{font-size:1.2rem}
-.fi{margin:8px 0 14px;padding:0;list-style:none;font-size:1.06rem;line-height:1.6;max-width:74ch}.fi li{padding:6px 0 6px 12px;border-left:3px solid var(--ln);margin:6px 0}.fi+h3{margin-top:1em}.card details{font-size:.95rem;margin-top:10px}
+.fi{margin:8px 0 14px;padding:0;list-style:none;font-size:1.06rem;line-height:1.6;max-width:74ch}.fi li{padding:6px 0 6px 12px;border-left:3px solid var(--ln);margin:6px 0}.fi+h3{margin-top:1em}.rvt p{margin:0 0 1em}.fc{margin:4px 0 14px}.fc summary{cursor:pointer;padding:8px 0;min-height:44px;box-sizing:border-box}.fc details{border-top:1px solid var(--line)}.card details{font-size:.95rem;margin-top:10px}
 .sr{padding:4px 16px}.sr summary{font-weight:400}.sr summary small{display:block;color:var(--grey);font-size:.85rem;padding-left:1.1rem}.sr .txt{padding-bottom:12px}
 @media(max-width:1020px){.pn,.cic{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:899px){aside{width:9.6rem;padding-inline:8px}aside strong{padding-inline:8px}nav a{padding-inline:9px;gap:8px}}
@@ -339,7 +339,7 @@ const segue=()=>{if(!modo)look()};new MutationObserver(segue).observe(document.d
 /* dados: conteúdo pronto (arquivos) + o que a pessoa salva (banco) */
 const COL=['prog','editais','materias','itens','textos','dias','config','reg','provas','materiais','lixo'],DAD=COL.filter(c=>c!=='lixo');
 const S=Object.fromEntries(COL.map(c=>[c,{}]));
-const base={};let PR=[],db=null,ready=false,local=false,falha='',fim=false;
+const base={};let RV={t:{},d:[]},PR=[],db=null,ready=false,local=false,falha='',fim=false;
 look();
 let semConta=false,cheia=false,DL=null,rst=null,copiaErro=false;
 const fila={},erros=new Map(),pend=new Map(),espera=ms=>new Promise(r=>setTimeout(r,ms));
@@ -670,7 +670,7 @@ let er=null;
 const abreRv=(k,id)=>{if(!ready)return toast('Ainda carregando o seu progresso. Espere um instante.');const i=acha(k,id);if(!i)return;const p=P(k,id),d=$('#dg'),m=k==='t'?i.mat:matDe(i.mat),meu=k==='t'&&chaveRv(i)!==id&&S.textos[chaveRv(i)];
   er={k,id,d:p?p.prox||'':'',x:k==='t'?textoRv(i):''};
   d.innerHTML=`<form data-f="rv"><h2>Editar revisão</h2><p><b>${E(k==='t'?i.nome:k==='c'?i.p:i.s)}</b></p><p class="mut">${E(m.nome)}</p>
-  ${k==='t'?`<label>Material de revisão<textarea id="vx" name="x" style="min-height:240px" placeholder="**Oxítona:** a sílaba forte é a **última**">${E(er.x)}</textarea></label><div class="row">${bt('esconde','Esconder a palavra selecionada')}</div><p class="mut">Escreva uma ideia por linha. As palavras entre **dois asteriscos** ficam escondidas na revisão, menos as que terminam em dois-pontos. Comece a linha com # para fazer um título.</p>`
+  ${k==='t'?`<label>Material de revisão<textarea id="vx" name="x" style="min-height:240px" placeholder="**Oxítona:** a sílaba forte é a **última**">${E(er.x)}</textarea></label><div class="row">${bt('esconde','Destacar a palavra selecionada')}</div><p class="mut">Escreva uma ideia por linha. As palavras entre **dois asteriscos** aparecem em negrito. Comece a linha com # para fazer um título.</p>`
   :k==='c'&&!i.pronto?`<label>Pergunta<textarea name="p" required>${E(i.p)}</textarea></label><label>Resposta<textarea name="r" required>${E(i.r)}</textarea></label>`:`<p class="mut">${i.pronto?'Este item é do material pronto. Aqui você muda só a data.':'Aqui você muda só a data.'}</p>`}
   <label style="max-width:260px">Próxima revisão<input id="vd" name="d" type="date" value="${E(er.d||(p?'':dia(1)))}"></label>
   <p class="warn" id="rx" role="alert" hidden></p><div class="row"><button class="p">Salvar</button>${bt('fechad','Cancelar')}${meu?bt('rvorig','Voltar ao material pronto','','lk'):''}</div></form>`;
@@ -744,8 +744,19 @@ const prontas=t=>{if(t.ks)return t.ks;const l=t.k?[t]:(t.kde||(Array.isArray(t.l
 const lerFicha=x=>{const l=[];String(x||'').split('\n').map(y=>y.trim()).filter(Boolean).forEach(y=>{if(/^#\s/.test(y))return l.push({nome:y.slice(2).trim(),k:[],meu:true});if(!l.length)l.push({nome:'',k:[],meu:true});l[l.length-1].k.push(y.replace(/^[-•]\s+/,''))});return l.filter(y=>y.k.length)};
 const minha=t=>lerFicha((S.textos['rv-'+t.id]||{}).texto);
 const fichas=t=>{const m=minha(t);return m.length?m:prontas(t)};
-const chaveRv=t=>t.b||prontas(t).length?'rv-'+t.id:t.id;
-const textoRv=t=>{const k=chaveRv(t),x=(S.textos[k]||{}).texto;if(x||k===t.id)return x||'';const l=prontas(t);return l.map(f=>(l.length>1?'# '+f.nome+'\n':'')+f.k.join('\n')).join('\n\n')};
+/* revisão em texto corrido, sem lacunas: até 3 parágrafos curtos (conteudo/revisao.json). A ficha da própria pessoa vira texto sem mudar o conteúdo */
+const semEsp=x=>String(x||'').replace(/\s+/g,' ').trim();
+const curtoPronto=t=>{const v=RV.t[t.id];if(v)return v;if(t.liga&&!t.partes)return RV.t[t.liga]||[];
+  const l=(t.kde||(Array.isArray(t.lei)?t.lei:t.partes)||[]).map(i=>RV.t[i]).filter(Boolean),n=l.length;
+  if(n<2)return l[0]||[];if(n<4)return l.map(p=>p.join(' '));
+  const g=[[],[],[]];l.forEach((p,i)=>g[Math.floor(i*3/n)].push(n>6?p[0].match(/^.*?[.?](?= |$)/)[0]:p[0]));return g.map(x=>x.join(' '))};
+const corrido=l=>l.flatMap(f=>!f.nome&&f.k.length<4?f.k:[(f.nome?`**${f.nome.replace(/\*\*/g,'')}.** `:'')+f.k.map(x=>/[.!?:;]$/.test(x.replace(/\*+$/,''))?x:x+'.').join(' ')]);
+const curto=t=>{const x=semEsp((S.textos['rv-'+t.id]||{}).texto||(!t.b&&(S.textos[t.id]||{}).texto));if(!x)return curtoPronto(t);
+  const d=RV.d.find(y=>semEsp(y.antes)===x);return d?d.p:corrido(lerFicha((S.textos['rv-'+t.id]||{}).texto||S.textos[t.id].texto))};
+const curtoHTML=(t,na)=>{const p=curto(t);if(!p.length)return'';const minhaF=minha(t),dl=minhaF.length&&curto(t).join()!==corrido(minhaF).join(),f=!minhaF.length&&!(!t.b&&S.textos[t.id])||dl?fichaHTML(t):'',pt=f||minhaF.length||!t.b&&S.textos[t.id]?[]:leiDe(t);
+  return`<div class="txt rvt">${p.map(x=>`<p>${chaves(x)}</p>`).join('')}</div>${f?`<details class="fc"><summary>Ver ficha completa</summary>${f}</details>`:pt.length?`<details class="fc"><summary>Ver conteúdo completo</summary>${pt.map(x=>`<details><summary>${E(x.nome)}</summary><div class="txt">${textoHTML(x,'ler')}</div></details>`).join('')}</details>`:na&&t.b&&!minhaF.length?`<details class="fc"><summary>Ver conteúdo completo</summary><div class="txt">${textoHTML(t,'ler')}</div></details>`:''}`};
+const chaveRv=t=>t.b||prontas(t).length||S.textos['rv-'+t.id]||(curtoPronto(t).length&&!S.textos[t.id])?'rv-'+t.id:t.id;
+const textoRv=t=>{const k=chaveRv(t),x=(S.textos[k]||{}).texto;return x||(k===t.id?'':curtoPronto(t).join('\n'))};
 const chaves=(s,esc)=>s.split('**').map((x,i)=>!(i%2)?E(x):esc&&!x.endsWith(':')?lac(x):`<b>${E(x)}</b>`).join('');
 const fichaHTML=(t,esc)=>{const l=fichas(t);return l.map(x=>`${x.nome&&(l.length>1||x.meu)?`<h3>${E(x.nome)}</h3>`:''}<ul class="fi">${x.k.map(s=>`<li>${chaves(s,esc)}</li>`).join('')}</ul>`).join('')};
 const respC=it=>it.s?`<div>${chaves(it.s)}</div><details><summary>Texto da lei</summary><p>${E(it.r)}</p></details>`:`<b>${E(it.r)}</b>`;
@@ -1006,9 +1017,9 @@ materia(id){if(id==='av')return T.materiais();const m=matDe(id);if(!m)return T.p
   ${meus.length?`<h3>Cartões e questões que você criou</h3><ul class="li">${meus.map(([i,x])=>`<li class="row"><span style="flex:1 1 240px">${E((x.p||x.s||'').slice(0,140))}</span>${apagar('xitem',i,'Excluir')}</li>`).join('')}</ul>`:''}
   ${m.pronta?'':`<div class="row">${bt('edi','Editar esta disciplina',`data-id="${E(id)}"`,'lk')}${apagar('xmat',id,'Excluir esta disciplina')}</div>${T.avisoX(id)}`}</section>`},
 topico(id){const t=topico(id);if(!t)return T.planos();const L=ligaDe(t),nc=L?cartDe(t).length:0;
-  const p=P('t',id),c=itens('c').filter(x=>x.top===id),q=itens('q').filter(x=>x.top===id),tx=(S.textos[id]||{}).texto||'',bl=blocos(t),li=t.secao?resDe(t.mat.id):t.mat.topicos,i=li.findIndex(x=>x.id===id),nx=li[i+1],rs=L?secoesDe(t).map(topico):[],mm=meusMt().filter(x=>x.top===id),hj=!!p&&!p.ig&&p.prox<=dia(),fi=fichaHTML(t,hj);
+  const p=P('t',id),c=itens('c').filter(x=>x.top===id),q=itens('q').filter(x=>x.top===id),tx=(S.textos[id]||{}).texto||'',bl=blocos(t),li=t.secao?resDe(t.mat.id):t.mat.topicos,i=li.findIndex(x=>x.id===id),nx=li[i+1],rs=L?secoesDe(t).map(topico):[],mm=meusMt().filter(x=>x.top===id),hj=!!p&&!p.ig&&p.prox<=dia(),fi=!t.b&&(S.textos[id]||{}).texto&&!S.textos['rv-'+id]?'':curtoHTML(t);
   return`<p class="volta">${t.mat.modulo?`<a href="#${t.secao?'r':'m'}-${E(t.mat.id)}">${E(t.mat.nome)}${t.secao?': resumo':''}</a>`:bt('mat',E(t.mat.nome),`data-id="${E(t.mat.id)}"`,'lk')}</p><h1 class="${t.nome.length>70?'g':''}">${E(t.nome)}</h1>${aviso()}<div class="cd co" style="${cv(cor(t.mat))}">${t.ref||minLer(t)?`<p class="mut">${[t.ref?E(t.ref):'',minLer(t)?hm(minLer(t))+' de leitura':''].filter(Boolean).join(' · ')}</p>`:''}
-  ${fi?`<div id="ficha"><div class="sp"><h2>Para gravar</h2>${bt('edrev','Editar',`data-k="t" data-id="${E(id)}"`,'lk')}</div>${hj?`<p class="mut">Revisão de hoje: tente lembrar e toque nas palavras para conferir. ${bt('tudo','Mostrar tudo','','lk')}</p>`:''}${fi}${hj?notas(`data-t="${E(id)}"`):''}</div>`:''}
+  ${fi?`<div id="ficha"><div class="sp"><h2>Para gravar</h2>${bt('edrev','Editar',`data-k="t" data-id="${E(id)}"`,'lk')}</div>${hj?'<p class="mut">Revisão de hoje: leia e marque como foi.</p>':''}${fi}${hj?notas(`data-t="${E(id)}"`):''}</div>`:''}
   ${L?`<h2>Material pronto: ${E(L.nome)}</h2><p>${E(L.desc)}, com ${pl(L.topicos.length,'parte','partes')}${t.partes?' para este tópico':''}${nc?' e '+pl(nc,'cartão','cartões'):''}. ${andam(t)}. <a class="tx" href="#r-${E(L.id)}">Ler o resumo</a></p><p class="mut">${t.falta?`O edital também pede: ${E(t.falta)}. Ainda não há material pronto para essa parte, então marque o tópico quando terminar tudo.`:rs.length?'O tópico conclui sozinho quando você estudar todas as seções do resumo ou todas as partes da lei.':'O tópico conclui sozinho quando você estudar todas as partes.'}</p>${rs.length&&t.partes?`<h3>Pelo resumo</h3><ul class="li">${rs.map(x=>`<li><a href="#t-${E(x.id)}"><b>${E(x.nome)}</b>${estado(x.id)}</a></li>`).join('')}</ul><h3>Pela lei completa</h3>`:''}${t.partes?`<ul class="li">${L.topicos.map(x=>`<li><a href="#t-${E(x.id)}"><b>${E(x.nome)}</b>${estado(x.id)}<span>${E(x.ref)}</span></a></li>`).join('')}</ul>`:''}<div class="row">${t.partes?(nc?bt('cartoes',`Treinar estes cartões (${nc})`,`data-de="${E(id)}"`,'p'):'')+`<a class="bt" href="#m-${E(L.id)}">Ver o material inteiro</a>`:`<a class="bt p" href="#m-${E(L.id)}">Abrir o material</a>`}</div>`:''}
   ${fi&&t.b?'<h2>Texto completo</h2>':''}${bl.length?`<div class="seg" role="group" aria-label="Modo de leitura">${MOD.map(([k,n])=>bt('modo',n,`data-v="${k}" aria-pressed="${modoTxt===k}"`)).join('')}</div>${modoTxt!=='ler'?`<p class="mut">Tente lembrar e toque ${modoTxt==='ini'?'no trecho':'na palavra'} para conferir. ${bt('tudo','Mostrar tudo','','lk')}</p>`:''}<div class="txt" id="txt">${textoHTML(t,modoTxt)}</div>`:L||t.lei||fi?'':'<p>Este tópico ainda não tem texto. Escreva ou cole o seu resumo abaixo.</p>'}
   ${t.lei&&leiDe(t).length?`<div id="lei"><h2>O que diz a lei</h2><p class="mut">Toque em uma parte para abrir.</p>${T.partes(leiDe(t),(abreP||{}).pt)}</div>`:''}
@@ -1043,7 +1054,7 @@ passo(){const x=ses.f[ses.i];
   const it=acha(x.k,x.id),cab=`<div class="row"><b>${ses.i+1} de ${ses.f.length}</b>${it&&(x.k==='t'||x.k==='c'&&!it.pronto)?bt('edrev','Editar',`data-k="${x.k}" data-id="${E(x.id)}"`,'lk'):''}${bt('fim','Encerrar','','lk')}</div>`;
   if(!it)return cab+`<p>Este item foi excluído.</p>${bt('prox','Próximo')}`;
   if(ses.est)return cab+T.tema(x,it);
-  if(x.k==='t')return cab+`<h1>${E(it.nome)}</h1><p>${E(it.mat.nome)}${it.ref?', '+E(it.ref):''}.${blocos(it).length||fichas(it).length?` Tente lembrar e toque nas palavras para conferir. ${bt('tudo','Mostrar tudo','','lk')}`:''}</p>${fichaHTML(it,true)}<div class="txt" id="txt">${fichas(it).length?(it.b?'':textoHTML(it,'chave')):textoHTML(it,'chave')||'<p>Diga em voz alta o que lembra deste tópico e depois marque como foi. Se esqueceu, toque em “Esqueci” e o tema abre para você estudar.</p>'}</div>${notas()}`;
+  if(x.k==='t')return cab+`<h1>${E(it.nome.replace(/^[\s•-]+/,''))}</h1><p class="mut">${E(it.mat.nome)}${it.ref?', '+E(it.ref):''}</p><div id="txt">${curtoHTML(it,true)||(blocos(it).length?`<div class="txt">${textoHTML(it,'ler')}</div>`:'')||'<p>Diga em voz alta o que lembra deste tópico e depois marque como foi. Se esqueceu, toque em “Esqueci” e o tema abre para você estudar.</p>'}</div>${notas()}`;
   if(x.k==='c')return cab+`<div class="card">${E(it.p)}${ses.v?`<hr>${respC(it)}${it.ref?`<p class="mut">${E(it.ref)}</p>`:''}`:''}</div>${ses.v?notas():`<div class="row">${bt('vira','Mostrar resposta','','p')}</div>`}`;
   const L='ABCDE',rs=ses.o!=null;
   return cab+`<p class="mut">${E([it.prova,it.pronto?it.id:''].filter(Boolean).join(', '))}</p><p style="font-size:1.1rem">${E(it.s)}</p>${it.o.map((o,j)=>`<button type="button" class="opt ${rs?(j===it.a?'r':j===ses.o?'w':''):''}" data-a="resp" data-j="${j}" ${rs?'disabled':''}><b>${L[j]}</b><span>${E(o)}</span></button>`).join('')}
@@ -1377,7 +1388,7 @@ const conecta=async()=>{
     ()=>{clearTimeout(t);ready=false;falha='A conexão com o seu progresso caiu. Recarregue a página antes de continuar.';ses=null;alerta();ver()}));
 };
 (async()=>{
-  try{const ix=await(await fetch('conteudo/indice.json',{cache:'no-cache'})).json();for(const a of ix.arquivos){const b=await(await fetch('conteudo/'+a,{cache:'no-cache'})).json();base[b.id]=b}PR=(await(await fetch('conteudo/planos.json',{cache:'no-cache'})).json()).planos}catch(e){toast('O conteúdo pronto não carregou. Recarregue a página.')}
+  try{const ix=await(await fetch('conteudo/indice.json',{cache:'no-cache'})).json();for(const a of ix.arquivos){const b=await(await fetch('conteudo/'+a,{cache:'no-cache'})).json();base[b.id]=b}try{RV=await(await fetch('conteudo/revisao.json',{cache:'no-cache'})).json()}catch(e){}PR=(await(await fetch('conteudo/planos.json',{cache:'no-cache'})).json()).planos}catch(e){toast('O conteúdo pronto não carregou. Recarregue a página.')}
   const H=window.claude&&window.claude.hot,volta0=d=>{if(d&&d.h===rota()&&(d.form||d.prev)){form=d.form==='cman'?null:d.form;pv=d.pv||null;mt=d.mt||null;di=d.di||null;prev=d.prev;aberto=d.aberto||''}ver();if(d&&d.v)for(const[i,x]of d.v){const f=document.getElementById(i);if(f&&M.contains(f)&&'value'in f)f.value=x}if(d&&d.rg)abreReg(d.rg.r,d.rg.x,true);conecta()};
   if(H&&H.snapshot)H.snapshot(()=>({pv:form==='pv'?lePv():null,mt:form==='mt'?leMt():null,di:form==='di'?leDi():null,rg:$('#dg').open&&$('#dg form[data-f=reg]')?{r:{...leReg($('#dg form')),pt:($('#rp')||{}).value},x:dg}:null,h:rota(),form,prev,aberto,v:[...M.querySelectorAll('input[id],textarea[id],select[id]')].map(f=>[f.id,f.value])}));
   H&&H.ready?H.ready(volta0):volta0(H&&H.data);

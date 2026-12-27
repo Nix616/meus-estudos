@@ -1,5 +1,5 @@
 /* busca sempre a versão mais nova; sem internet, usa a última guardada */
-const C='estudos',A=["./", "index.html", "nuvem.json", "app.webmanifest", "icone-192.png", "icone-512.png", "figtree-latin-ext-wght-normal.woff2", "figtree-latin-wght-normal.woff2", "conteudo/indice.json", "conteudo/adm.json", "conteudo/lai.json", "conteudo/lgpd.json", "conteudo/licitacoes.json", "conteudo/planos.json"];
+const C='estudos',A=["./", "index.html", "nuvem.json", "app.webmanifest", "icone-192.png", "icone-512.png", "figtree-latin-ext-wght-normal.woff2", "figtree-latin-wght-normal.woff2", "conteudo/indice.json", "conteudo/adm.json", "conteudo/lai.json", "conteudo/lgpd.json", "conteudo/licitacoes.json", "conteudo/planos.json", "conteudo/revisao.json"];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(A)))});
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
