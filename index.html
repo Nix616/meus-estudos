@@ -370,7 +370,7 @@ const KS=Object.keys(COR),cv=k=>{const c=COR[k]||COR.li;return`--c:${c[0]};--k:$
 
 /* disciplinas: material pronto (modulo), disciplinas dos editais prontos (plano) e as que a pessoa cria.
    g = assunto: disciplinas de concursos diferentes com o mesmo g somam registros e questões.
-   Tópicos iguais nos dois editais têm o mesmo id, então o progresso vale para os dois. */
+   Tópicos iguais em mais de um edital têm o mesmo id, então o progresso vale para todos. */
 let mk,mc;
 const mats=()=>{if(mc&&mk===S.materias)return mc;mk=S.materias;
   const r=Object.values(base).map(b=>({id:b.id,nome:b.nome,desc:b.desc,pronta:true,modulo:true,g:[b.id],topicos:b.topicos}));
@@ -379,7 +379,7 @@ const mats=()=>{if(mc&&mk===S.materias)return mc;mk=S.materias;
   Object.entries(S.materias).forEach(([id,m],i)=>r.push({id,nome:m.nome||'Sem nome',desc:'',g:[id],cor:m.cor||KS[(i*4+1)%KS.length],topicos:m.topicos||[]}));
   return mc=r};
 const matDe=id=>mats().find(m=>m.id===id);
-const planos=()=>[...PR.map(p=>{const x=S.config['plano-'+p.id]||{};return{...p,pronto:true,prova:x.prova||'',mats:[...p.materias.map(m=>m.id),...(x.extras||[])]}}),
+const planos=()=>[...PR.map(p=>{const x=S.config['plano-'+p.id]||{};return{...p,pronto:true,prova:(x.prova===undefined?p.prova:x.prova)||'',mats:[...p.materias.map(m=>m.id),...(x.extras||[])]}}),
   ...Object.entries(S.editais).map(([id,e])=>({id,sigla:(e.nome||'').split(/[\s\-–‑/]/)[0].slice(0,4).toUpperCase(),nome:e.nome,cargo:'',banca:e.banca,nota:'Plano criado por você',prova:e.prova||'',mats:e.materias||[]}))];
 const planoDe=id=>planos().find(p=>p.id===id);
 let escolha=null;
@@ -1022,7 +1022,8 @@ cman(){const ms=emEstudo();rasc=rasc||[];return`<div class="cd"><div class="sp">
 pls(){return`<div class="pls" role="group" aria-label="Concurso">${planos().map(p=>bt('usa',E(p.nome),`id="pl-${E(p.id)}" data-id="${E(p.id)}" aria-pressed="${p.id===atual().id}"`)).join('')}${rota()==='planos'?bt('abre','Novo plano','data-v="plano"','n'):''}</div>`},
 porMat(d){const r=new Map(),at=emEstudo();for(const x of d){const i=acha(x.k,x.id),mid=x.k==='t'?i.mat.id:i.mat,m=matDe(mid)&&matDe(mid).modulo?matDe(mid):at.find(y=>cobre(y,mid));if(m)r.set(m,(r.get(m)||0)+1)}return[...r].sort((a,b)=>b[1]-a[1])},
 planos(){const a=atual(),ms=ativas(),s=somaMats(ms),n=ms.reduce((x,m)=>x+m.topicos.length,0),out=planos().filter(p=>p.id!==a.id&&p.pronto);
-  const tag=m=>{if(!a.pronto||!m.plano)return m.modulo?m.desc:'Criada por você';return m.comum?'Na PGE e no TRT':a.id==='trt'?'Só no TRT':'Só na PGE'};
+  const tag=m=>{if(!a.pronto||!m.plano)return m.modulo?m.desc:'Criada por você';const em=p=>p.id==='pge'?'na PGE':p.id==='trt'?'no TRT':'no '+p.nome,ids=new Set(m.topicos.map(t=>t.id)),l=PR.filter(p=>p.materias.some(x=>x.id===m.id||x.g.some(g=>m.g.includes(g))||x.topicos.some(t=>ids.has(t.id)))).map(em);
+    return l.length<2?'Só '+l[0]:(l.slice(0,-1).join(', ')+' e '+l[l.length-1]).replace(/^n/,'N')};
   return`<h1>Planos</h1>${aviso()}${T.pls()}
   ${form==='plano'?`<form class="cd" data-f="ed"><h2>Novo plano</h2><div class="g3"><label>Concurso<input id="en" name="nome" required maxlength="120"></label><label>Banca<input id="eb" name="banca" maxlength="80"></label><label>Data da prova<input id="ed" name="prova" type="date"></label></div>
   <label>Conteúdo programático<textarea id="ec" name="txt" required style="min-height:220px" placeholder="LÍNGUA PORTUGUESA: Interpretação de textos. Ortografia. Crase.&#10;MATEMÁTICA: Porcentagem; Regra de três; Juros simples."></textarea></label>
